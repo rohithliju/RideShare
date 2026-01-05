@@ -1,0 +1,25 @@
+<div class="app-container">
+  
+  <header class="header">
+    <div class="header-content">
+      <h1 class="logo">{{ title }}</h1>
+
+      <div class="user-section" *ngIf="isLoggedIn">
+        <span class="user-name">Welcome, {{ userName }}</span>
+        <button class="btn-logout" (click)="logout()">Logout</button>
+      </div>
+    </div>
+  </header>
+
+  
+  <main class="main-content">
+    <router-outlet></router-outlet>
+  </main>
+
+  
+  <footer class="footer">
+    <div class="footer-content">
+      <p>&copy; 2024 RideShare. All rights reserved.</p>
+    </div>
+  </footer>
+</div>

@@ -1,0 +1,198 @@
+<div class="register-container">
+  <div class="register-card">
+    <h2>Register as {{ isDriver ? 'Driver' : 'Passenger' }}</h2>
+    
+    <div class="alert alert-error" *ngIf="errorMessage">
+      {{ errorMessage }}
+    </div>
+    
+    <div class="alert alert-success" *ngIf="successMessage">
+      {{ successMessage }}
+    </div>
+
+    <form [formGroup]="registerForm" (ngSubmit)="onSubmit()">
+      
+      <div *ngIf="isDriver">
+        <div class="form-group">
+          <label for="driverName">Driver Name</label>
+          <input 
+            type="text" 
+            id="driverName" 
+            formControlName="driverName" 
+            placeholder="Enter driver name"
+            [class.error]="f['driverName'].invalid && f['driverName'].touched"
+          >
+          <div class="error-message" *ngIf="f['driverName'].invalid && f['driverName'].touched">
+            <span *ngIf="f['driverName'].errors?.['required']">Driver name is required</span>
+            <span *ngIf="f['driverName'].errors?.['minlength']">Driver name must be at least 2 characters</span>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="licenseNumber">License Number</label>
+          <input 
+            type="text" 
+            id="licenseNumber" 
+            formControlName="licenseNumber" 
+            placeholder="LI1234567"
+            [class.error]="f['licenseNumber'].invalid && f['licenseNumber'].touched"
+          >
+          <div class="error-message" *ngIf="f['licenseNumber'].invalid && f['licenseNumber'].touched">
+            <span *ngIf="f['licenseNumber'].errors?.['required']">License number is required</span>
+            <span *ngIf="f['licenseNumber'].errors?.['pattern']">License number must start with 'LI' followed by 7 digits</span>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="vehicleMake">Vehicle Make</label>
+          <input 
+            type="text" 
+            id="vehicleMake" 
+            formControlName="vehicleMake" 
+            placeholder="e.g., Toyota, Honda"
+            [class.error]="f['vehicleMake'].invalid && f['vehicleMake'].touched"
+          >
+          <div class="error-message" *ngIf="f['vehicleMake'].invalid && f['vehicleMake'].touched">
+            <span *ngIf="f['vehicleMake'].errors?.['required']">Vehicle make is required</span>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="vehicleModel">Vehicle Model</label>
+          <input 
+            type="text" 
+            id="vehicleModel" 
+            formControlName="vehicleModel" 
+            placeholder="e.g., Camry, Civic"
+            [class.error]="f['vehicleModel'].invalid && f['vehicleModel'].touched"
+          >
+          <div class="error-message" *ngIf="f['vehicleModel'].invalid && f['vehicleModel'].touched">
+            <span *ngIf="f['vehicleModel'].errors?.['required']">Vehicle model is required</span>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="availableSeats">Available Seats</label>
+          <input 
+            type="number" 
+            id="availableSeats" 
+            formControlName="availableSeats" 
+            placeholder="1-8"
+            min="1" max="8"
+            [class.error]="f['availableSeats'].invalid && f['availableSeats'].touched"
+          >
+          <div class="error-message" *ngIf="f['availableSeats'].invalid && f['availableSeats'].touched">
+            <span *ngIf="f['availableSeats'].errors?.['required']">Available seats is required</span>
+            <span *ngIf="f['availableSeats'].errors?.['min'] || f['availableSeats'].errors?.['max']">Seats must be between 1 and 8</span>
+          </div>
+        </div>
+      </div>
+
+     
+      <div *ngIf="!isDriver">
+        <div class="form-group">
+          <label for="name">Full Name</label>
+          <input 
+            type="text" 
+            id="name" 
+            formControlName="name" 
+            placeholder="Enter your full name"
+            [class.error]="f['name'].invalid && f['name'].touched"
+          >
+          <div class="error-message" *ngIf="f['name'].invalid && f['name'].touched">
+            <span *ngIf="f['name'].errors?.['required']">Name is required</span>
+            <span *ngIf="f['name'].errors?.['minlength']">Name must be at least 2 characters</span>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="city">City</label>
+          <input 
+            type="text" 
+            id="city" 
+            formControlName="city" 
+            placeholder="Enter your city"
+            [class.error]="f['city'].invalid && f['city'].touched"
+          >
+          <div class="error-message" *ngIf="f['city'].invalid && f['city'].touched">
+            <span *ngIf="f['city'].errors?.['required']">City is required</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Common fields -->
+      <div class="form-group">
+        <label for="email">Email</label>
+        <input 
+          type="email" 
+          id="email" 
+          formControlName="email" 
+          placeholder="Enter your email"
+          [class.error]="f['email'].invalid && f['email'].touched"
+        >
+        <div class="error-message" *ngIf="f['email'].invalid && f['email'].touched">
+          <span *ngIf="f['email'].errors?.['required']">Email is required</span>
+          <span *ngIf="f['email'].errors?.['email']">Please enter a valid email</span>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label for="mobile">Mobile Number</label>
+        <input 
+          type="tel" 
+          id="mobile" 
+          formControlName="mobile" 
+          placeholder="Enter 10-digit mobile number"
+          [class.error]="f['mobile'].invalid && f['mobile'].touched"
+        >
+        <div class="error-message" *ngIf="f['mobile'].invalid && f['mobile'].touched">
+          <span *ngIf="f['mobile'].errors?.['required']">Mobile number is required</span>
+          <span *ngIf="f['mobile'].errors?.['pattern']">Please enter a valid 10-digit mobile number</span>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label for="password">Password</label>
+        <input 
+          type="password" 
+          id="password" 
+          formControlName="password" 
+          placeholder="Enter password (min 6 characters)"
+          [class.error]="f['password'].invalid && f['password'].touched"
+        >
+        <div class="error-message" *ngIf="f['password'].invalid && f['password'].touched">
+          <span *ngIf="f['password'].errors?.['required']">Password is required</span>
+          <span *ngIf="f['password'].errors?.['minlength']">Password must be at least 6 characters</span>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label for="confirmPassword">Confirm Password</label>
+        <input 
+          type="password" 
+          id="confirmPassword" 
+          formControlName="confirmPassword" 
+          placeholder="Confirm your password"
+          [class.error]="f['confirmPassword'].invalid && f['confirmPassword'].touched"
+        >
+        <div class="error-message" *ngIf="f['confirmPassword'].invalid && f['confirmPassword'].touched">
+          <span *ngIf="f['confirmPassword'].errors?.['required']">Please confirm your password</span>
+          <span *ngIf="f['confirmPassword'].errors?.['passwordMismatch']">Passwords do not match</span>
+        </div>
+      </div>
+
+      <button 
+        type="submit" 
+        class="btn-primary register-btn" 
+        [disabled]="registerForm.invalid || loading"
+      >
+        <span *ngIf="loading" class="spinner"></span>
+        {{ loading ? 'Registering...' : 'Register' }}
+      </button>
+    </form>
+
+    <div class="login-link">
+      <p>Already have an account? <a routerLink="/login">Login here</a></p>
+    </div>
+  </div>
+</div>

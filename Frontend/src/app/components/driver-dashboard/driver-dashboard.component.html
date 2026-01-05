@@ -1,0 +1,361 @@
+<div class="driver-dashboard">
+  <div class="dashboard-header">
+    <h1>Driver Dashboard</h1>
+    <div class="user-info" *ngIf="currentUser?.driver">
+      <span class="driver-name">{{ driverName }}</span>
+      <span class="driver-id">ID: {{ driverId }}</span>
+      <span class="account-status" [ngClass]="{'status-active': isDriverActive, 'status-inactive': !isDriverActive}">
+        {{ isDriverActive ? 'Active' : 'Inactive' }}
+      </span>
+    </div>
+  </div>
+
+  <div class="dashboard-content">
+    <!-- Account Status Notice -->
+    <div *ngIf="!isDriverActive" class="account-status-notice">
+      <div class="status-warning">
+        <i class="fas fa-exclamation-triangle"></i>
+        <div class="status-content">
+          <h3>Account Not Activated</h3>
+          <p>Your account is currently inactive. Please change your default password to activate your account and access all features.</p>
+          <p><strong>Default Password:</strong> Driver&#64;123</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Enhanced Stats Cards -->
+    <div class="stats-cards" [ngClass]="{'disabled-content': !isDriverActive}">
+      <div class="stat-card">
+        <h3>Total Rides</h3>
+        <p class="stat-number">{{ myRides.length }}</p>
+        <p class="stat-label">All time</p>
+      </div>
+      <div class="stat-card">
+        <h3>Active Rides</h3>
+        <p class="stat-number">{{ activeRidesCount }}</p>
+        <p class="stat-label">Currently running</p>
+      </div>
+      <div class="stat-card">
+        <h3>Completed Rides</h3>
+        <p class="stat-number">{{ completedRidesCount }}</p>
+        <p class="stat-label">Successfully completed</p>
+      </div>
+      <div class="stat-card earnings-card">
+        <h3>Total Earnings</h3>
+        <p class="stat-number">₹{{ driverEarnings }}</p>
+        <p class="stat-label">Lifetime earnings</p>
+      </div>
+      <div class="stat-card rating-card">
+        <h3>Average Rating</h3>
+        <p class="stat-number">{{ driverRating }}/5</p>
+        <p class="stat-label">Based on {{ totalRatings }} ratings</p>
+      </div>
+    </div>
+
+    <!-- Error and Success Messages -->
+    <div *ngIf="errorMessage" class="error-message">
+      {{ errorMessage }}
+    </div>
+    <div *ngIf="successMessage" class="success-message">
+      {{ successMessage }}
+    </div>
+
+    <!-- Loading Spinner -->
+    <div *ngIf="loading" class="loading-spinner">
+      Loading dashboard data...
+    </div>
+
+    <div class="sections">
+      <!-- Enhanced My Rides Section -->
+      <div class="section rides-section" [ngClass]="{'disabled-content': !isDriverActive}">
+        <h2>My Rides</h2>
+        <div class="section-content">
+          <div class="action-buttons">
+            <button (click)="sortRides('fare')" class="btn-secondary">Sort by Fare</button>
+            <button (click)="sortRides('distance')" class="btn-secondary">Sort by Distance</button>
+            <button (click)="loadDashboardData()" class="btn-secondary">Refresh</button>
+          </div>
+          
+          <div class="data-table" *ngIf="myRides.length > 0">
+            <table class="rides-table">
+              <thead>
+                <tr>
+                  <th>Ride ID</th>
+                  <th>Source</th>
+                  <th>Destination</th>
+                  <th>Departure</th>
+                  <th>Fare</th>
+                  <th>Seats</th>
+                  <th>Status</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr *ngFor="let ride of myRides" class="ride-row">
+                  <td class="ride-id">{{ ride.rideId }}</td>
+                  <td class="source">{{ ride.source }}</td>
+                  <td class="destination">{{ ride.destination }}</td>
+                  <td class="departure">{{ ride.departureTime | date:'MMM dd, HH:mm' }}</td>
+                  <td class="fare">₹{{ ride.farePerSeat }}</td>
+                  <td class="seats">{{ ride.availableSeats }}</td>
+                  <td class="status">
+                    <span class="status-badge" [ngClass]="'status-' + ride.rideStatus.toLowerCase()">
+                      {{ ride.rideStatus }}
+                    </span>
+                  </td>
+                  <td class="actions">
+                    <div class="action-buttons-small">
+                      <button (click)="showUpdateRide(ride)" class="btn-edit" title="Edit Ride">
+                        <i class="fas fa-edit"></i> Edit
+                      </button>
+                      <button (click)="updateRideStatus(ride.id, 'IN_PROGRESS')" 
+                              *ngIf="ride.rideStatus === 'NOT_STARTED'" 
+                              class="btn-start" title="Start Ride">
+                        <i class="fas fa-play"></i> Start
+                      </button>
+                      <button (click)="updateRideStatus(ride.id, 'COMPLETED')" 
+                              *ngIf="ride.rideStatus === 'IN_PROGRESS'" 
+                              class="btn-complete" title="Complete Ride">
+                        <i class="fas fa-check"></i> Complete
+                      </button>
+                      <button (click)="requestRideCancellation(ride.id)" 
+                              *ngIf="ride.rideStatus !== 'COMPLETED' && ride.rideStatus !== 'CANCELLED'" 
+                              class="btn-cancel" title="Cancel Ride">
+                        <i class="fas fa-times"></i> Cancel
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <div *ngIf="myRides.length === 0" class="no-data">
+            <i class="fas fa-car"></i>
+            <p>No rides found. Create your first ride to get started!</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Enhanced Ride Management Section -->
+      <div class="section management-section" [ngClass]="{'disabled-content': !isDriverActive}">
+        <h2>Ride Management</h2>
+        <div class="section-content">
+          <div class="management-overview">
+            <div class="management-stats">
+              <div class="management-stat">
+                <span class="stat-label">Active Rides:</span>
+                <span class="stat-value">{{ activeRidesCount }}</span>
+              </div>
+            </div>
+          </div>
+          
+          <div class="action-buttons">
+            <button (click)="showCreateRide()" class="btn-primary">
+              <i class="fas fa-plus"></i> Create New Ride
+            </button>
+          </div>
+          
+          <!-- Create Ride Form -->
+          <div *ngIf="showCreateRideForm" class="form-container">
+            <h3>Create New Ride</h3>
+            <form [formGroup]="createRideForm" (ngSubmit)="createRide()">
+              <div class="form-row">
+                <div class="form-group">
+                  <label>Source:</label>
+                  <input type="text" formControlName="source" placeholder="Enter source location">
+                </div>
+                <div class="form-group">
+                  <label>Destination:</label>
+                  <input type="text" formControlName="destination" placeholder="Enter destination">
+                </div>
+              </div>
+              <div class="form-row">
+                <div class="form-group">
+                  <label>Departure Time:</label>
+                  <input type="datetime-local" formControlName="departureTime">
+                </div>
+                <div class="form-group">
+                  <label>Available Seats:</label>
+                  <input type="number" formControlName="availableSeats" min="1" max="10">
+                </div>
+              </div>
+              <div class="form-row">
+                <div class="form-group">
+                  <label>Fare per Seat (₹):</label>
+                  <input type="number" formControlName="farePerSeat" min="0" step="0.01">
+                </div>
+                <div class="form-group">
+                  <label>Distance (km):</label>
+                  <input type="number" formControlName="distance" min="0" step="0.1">
+                </div>
+              </div>
+              <div class="form-actions">
+                <button type="submit" [disabled]="!createRideForm.valid" class="btn-primary">
+                  <i class="fas fa-save"></i> Create Ride
+                </button>
+                <button type="button" (click)="cancelForm()" class="btn-secondary">
+                  <i class="fas fa-times"></i> Cancel
+                </button>
+              </div>
+            </form>
+          </div>
+
+          <!-- Update Ride Form -->
+          <div *ngIf="showUpdateRideForm" class="form-container">
+            <h3>Update Ride Details</h3>
+            <form [formGroup]="updateRideForm" (ngSubmit)="updateRide()">
+              <div class="form-row">
+                <div class="form-group">
+                  <label>Source:</label>
+                  <input type="text" formControlName="source" placeholder="Enter source location">
+                </div>
+                <div class="form-group">
+                  <label>Destination:</label>
+                  <input type="text" formControlName="destination" placeholder="Enter destination">
+                </div>
+              </div>
+              <div class="form-row">
+                <div class="form-group">
+                  <label>Departure Time:</label>
+                  <input type="datetime-local" formControlName="departureTime">
+                </div>
+                <div class="form-group">
+                  <label>Available Seats:</label>
+                  <input type="number" formControlName="availableSeats" min="1" max="10">
+                </div>
+              </div>
+              <div class="form-row">
+                <div class="form-group">
+                  <label>Fare per Seat (₹):</label>
+                  <input type="number" formControlName="farePerSeat" min="0" step="0.01">
+                </div>
+                <div class="form-group">
+                  <label>Distance (km):</label>
+                  <input type="number" formControlName="distance" min="0" step="0.1">
+                </div>
+              </div>
+              <div class="form-actions">
+                <button type="submit" [disabled]="!updateRideForm.valid" class="btn-primary">
+                  <i class="fas fa-save"></i> Update Ride
+                </button>
+                <button type="button" (click)="cancelForm()" class="btn-secondary">
+                  <i class="fas fa-times"></i> Cancel
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      </div>
+
+      <!-- Enhanced Profile Management Section -->
+      <div class="section profile-section">
+        <h2>Profile Management</h2>
+        <div class="section-content">
+          <!-- Profile Overview - Disabled when inactive -->
+          <div class="profile-overview" *ngIf="currentUser?.driver" [ngClass]="{'disabled-content': !isDriverActive}">
+            <div class="profile-info">
+              <div class="profile-item">
+                <span class="label">Name:</span>
+                <span class="value">{{ driverName }}</span>
+              </div>
+              <div class="profile-item">
+                <span class="label">Email:</span>
+                <span class="value">{{ driverEmail }}</span>
+              </div>
+              <div class="profile-item">
+                <span class="label">Vehicle:</span>
+                <span class="value">{{ driverVehicle }}</span>
+              </div>
+              <div class="profile-item">
+                <span class="label">Available Seats:</span>
+                <span class="value">{{ driverAvailableSeats }}</span>
+              </div>
+            </div>
+          </div>
+          
+          <!-- Action Buttons - Change Password always accessible -->
+          <div class="action-buttons">
+            <button (click)="showUpdateProfile()" class="btn-primary" [disabled]="!isDriverActive">
+              <i class="fas fa-user-edit"></i> Update Profile
+            </button>
+            <button (click)="showChangePassword()" class="btn-secondary" [ngClass]="{'btn-activate': !isDriverActive}">
+              <i class="fas fa-key"></i> {{ isDriverActive ? 'Change Password' : 'Activate Account' }}
+            </button>
+          </div>
+          
+          <!-- Update Profile Form -->
+          <div *ngIf="showUpdateProfileForm" class="form-container">
+            <h3>Update Profile</h3>
+            <form [formGroup]="updateProfileForm" (ngSubmit)="updateProfile()">
+              <div class="form-row">
+                <div class="form-group">
+                  <label>Name:</label>
+                  <input type="text" formControlName="name" placeholder="Enter your name">
+                </div>
+                <div class="form-group">
+                  <label>Email:</label>
+                  <input type="email" formControlName="email" placeholder="Enter your email">
+                </div>
+              </div>
+              <div class="form-row">
+                <div class="form-group">
+                  <label>Mobile:</label>
+                  <input type="text" formControlName="mobile" placeholder="Enter your mobile number">
+                </div>
+                <div class="form-group">
+                  <label>Vehicle Make:</label>
+                  <input type="text" formControlName="vehicleMake" placeholder="Enter vehicle make">
+                </div>
+              </div>
+              <div class="form-row">
+                <div class="form-group">
+                  <label>Vehicle Model:</label>
+                  <input type="text" formControlName="vehicleModel" placeholder="Enter vehicle model">
+                </div>
+                <div class="form-group">
+                  <label>Available Seats:</label>
+                  <input type="number" formControlName="availableSeats" min="1" max="10">
+                </div>
+              </div>
+              <div class="form-actions">
+                <button type="submit" [disabled]="!updateProfileForm.valid" class="btn-primary">
+                  <i class="fas fa-save"></i> Update Profile
+                </button>
+                <button type="button" (click)="cancelForm()" class="btn-secondary">
+                  <i class="fas fa-times"></i> Cancel
+                </button>
+              </div>
+            </form>
+          </div>
+
+          <!-- Change Password Form -->
+          <div *ngIf="showChangePasswordForm" class="form-container">
+            <h3>Change Password</h3>
+            <form [formGroup]="changePasswordForm" (ngSubmit)="changePassword()">
+              <div class="form-group">
+                <label>Current Password:</label>
+                <input type="password" formControlName="oldPassword" placeholder="Enter current password">
+              </div>
+              <div class="form-group">
+                <label>New Password:</label>
+                <input type="password" formControlName="newPassword" placeholder="Enter new password">
+              </div>
+              <div class="form-group">
+                <label>Confirm New Password:</label>
+                <input type="password" formControlName="confirmPassword" placeholder="Confirm new password">
+              </div>
+              <div class="form-actions">
+                <button type="submit" [disabled]="!changePasswordForm.valid" class="btn-primary">
+                  <i class="fas fa-key"></i> Change Password
+                </button>
+                <button type="button" (click)="cancelForm()" class="btn-secondary">
+                  <i class="fas fa-times"></i> Cancel
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

@@ -1,0 +1,489 @@
+<div class="admin-dashboard">
+  <div class="dashboard-header">
+    <h1>Admin Dashboard</h1>
+    <div class="admin-info">
+      <span class="admin-role">System Administrator</span>
+      <span class="admin-status">Active</span>
+    </div>
+  </div>
+
+  <div class="dashboard-content">
+   
+    <div *ngIf="errorMessage" class="error-message">
+      {{ errorMessage }}
+    </div>
+    <div *ngIf="successMessage" class="success-message">
+      {{ successMessage }}
+    </div>
+
+    
+    <div *ngIf="loading" class="loading-spinner">
+      Loading dashboard data...
+    </div>
+
+  
+    <div class="stats-cards">
+      <div class="stat-card">
+        <h3>Total Drivers</h3>
+        <p class="stat-number">{{ drivers.length }}</p>
+        <p class="stat-label">Registered drivers</p>
+      </div>
+      <div class="stat-card">
+        <h3>Total Passengers</h3>
+        <p class="stat-number">{{ passengers.length }}</p>
+        <p class="stat-label">Registered passengers</p>
+      </div>
+      <div class="stat-card pending-card">
+        <h3>Pending Requests</h3>
+        <p class="stat-number">{{ totalPendingRequests }}</p>
+        <p class="stat-label">Awaiting approval</p>
+      </div>
+      <div class="stat-card termination-card">
+        <h3>Eligible for Termination</h3>
+        <p class="stat-number">{{ eligibleForTerminationCount }}</p>
+        <p class="stat-label">Low performance drivers</p>
+      </div>
+      <div class="stat-card audit-card">
+        <h3>System Activities</h3>
+        <p class="stat-number">{{ auditLogs.length }}</p>
+        <p class="stat-label">Audit trail entries</p>
+      </div>
+    </div>
+
+    <div class="sections">      
+      <div class="section drivers-section">
+        <h2>Driver Management</h2>
+        <div class="section-content">
+          <div class="action-buttons">
+            <button (click)="openCreateDriverForm()" class="btn-primary">
+              <i class="fas fa-plus"></i> Create Driver
+            </button>
+            <button (click)="sortDrivers('avgRating')" class="btn-secondary">
+              <i class="fas fa-star"></i> Sort by Rating
+            </button>
+            <button (click)="sortDrivers('registrationTime')" class="btn-secondary">
+              <i class="fas fa-calendar"></i> Sort by Registration
+            </button>
+            <button (click)="loadDashboardData()" class="btn-secondary">
+              <i class="fas fa-sync"></i> Refresh
+            </button>
+          </div>
+          
+          <div class="data-table" *ngIf="drivers.length > 0">
+            <table class="drivers-table">
+              <thead>
+                <tr>
+                  <th>Driver ID</th>
+                  <th>Name</th>
+                  <th>Email</th>
+                  <th>Total Rides</th>
+                  <th>Avg Rating</th>
+                  <th>Earnings</th>
+                  <th>Status</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr *ngFor="let driver of drivers" class="driver-row">
+                  <td class="driver-id">{{ driver.driverId }}</td>
+                  <td class="driver-name">{{ driver.driverName }}</td>
+                  <td class="driver-email">{{ driver.email }}</td>
+                  <td class="total-rides">{{ driver.totalRides || 0 }}</td>
+                  <td class="avg-rating">
+                    <span class="rating-badge" [ngClass]="getRatingClass(driver.avgRating)">
+                      {{ (driver.avgRating || 0).toFixed(2) }}/5
+                    </span>
+                  </td>
+                  <td class="earnings">₹{{ driver.earnings || 0 }}</td>
+                  <td class="status">
+                    <span class="status-badge" [ngClass]="'status-' + driver.registrationStatus.toLowerCase()">
+                      {{ driver.registrationStatus }}
+                    </span>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <div *ngIf="drivers.length === 0" class="no-data">
+            <i class="fas fa-users"></i>
+            <p>No drivers found.</p>
+          </div>
+        </div>
+      </div>
+
+      
+      <div class="section create-driver-section" *ngIf="showCreateDriverForm">
+        <h2>Create New Driver</h2>
+        <div class="section-content">
+          <form [formGroup]="createDriverForm" (ngSubmit)="createDriver()" class="create-driver-form">
+            <div class="form-row">
+              <div class="form-group">
+                <label for="driverName">Driver Name *</label>
+                <input type="text" id="driverName" formControlName="driverName" placeholder="Enter driver name">
+                <div class="error-message" *ngIf="createDriverForm.get('driverName')?.invalid && createDriverForm.get('driverName')?.touched">
+                  Driver name is required
+                </div>
+              </div>
+              <div class="form-group">
+                <label for="email">Email *</label>
+                <input type="email" id="email" formControlName="email" placeholder="Enter email address">
+                <div class="error-message" *ngIf="createDriverForm.get('email')?.invalid && createDriverForm.get('email')?.touched">
+                  Valid email is required
+                </div>
+              </div>
+            </div>
+            
+            <div class="form-row">
+              <div class="form-group">
+                <label for="mobile">Mobile *</label>
+                <input type="text" id="mobile" formControlName="mobile" placeholder="Enter mobile number">
+                <div class="error-message" *ngIf="createDriverForm.get('mobile')?.invalid && createDriverForm.get('mobile')?.touched">
+                  Mobile number is required
+                </div>
+              </div>
+              <div class="form-group">
+                <label for="licenseNumber">License Number *</label>
+                <input type="text" id="licenseNumber" formControlName="licenseNumber" placeholder="LI1234567">
+                <div class="error-message" *ngIf="createDriverForm.get('licenseNumber')?.invalid && createDriverForm.get('licenseNumber')?.touched">
+                  License number must start with 'LI' followed by 7 digits
+                </div>
+              </div>
+            </div>
+            
+            <div class="form-row">
+              <div class="form-group">
+                <label for="vehicleMake">Vehicle Make *</label>
+                <input type="text" id="vehicleMake" formControlName="vehicleMake" placeholder="Enter vehicle make">
+                <div class="error-message" *ngIf="createDriverForm.get('vehicleMake')?.invalid && createDriverForm.get('vehicleMake')?.touched">
+                  Vehicle make is required
+                </div>
+              </div>
+              <div class="form-group">
+                <label for="vehicleModel">Vehicle Model *</label>
+                <input type="text" id="vehicleModel" formControlName="vehicleModel" placeholder="Enter vehicle model">
+                <div class="error-message" *ngIf="createDriverForm.get('vehicleModel')?.invalid && createDriverForm.get('vehicleModel')?.touched">
+                  Vehicle model is required
+                </div>
+              </div>
+            </div>
+            
+            <div class="form-row">
+              <div class="form-group">
+                <label for="availableSeats">Available Seats *</label>
+                <input type="number" id="availableSeats" formControlName="availableSeats" min="1" max="10" placeholder="Enter available seats">
+                <div class="error-message" *ngIf="createDriverForm.get('availableSeats')?.invalid && createDriverForm.get('availableSeats')?.touched">
+                  Available seats must be between 1 and 10
+                </div>
+              </div>
+              <div class="form-group">
+                <label>&nbsp;</label>
+                <div class="form-info">
+                  <p><strong>Default Password:</strong> Driver&#64;123</p>
+                  <p><strong>Initial Status:</strong> INACTIVE (will be activated when driver changes password)</p>
+                </div>
+              </div>
+            </div>
+            
+            <div class="form-actions">
+              <button type="submit" [disabled]="createDriverForm.invalid || creatingDriver" class="btn-success">
+                <i class="fas fa-save"></i> {{ creatingDriver ? 'Creating...' : 'Create Driver' }}
+              </button>
+              <button type="button" (click)="cancelCreateDriver()" class="btn-secondary">
+                <i class="fas fa-times"></i> Cancel
+              </button>
+            </div>
+          </form>
+        </div>
+      </div>
+
+      
+      <div class="section termination-section" *ngIf="eligibleForTermination.length > 0">
+        <h2>Drivers Eligible for Termination</h2>
+        <div class="section-content">
+          <div class="termination-info">
+            <p class="termination-criteria">
+              <i class="fas fa-exclamation-triangle"></i>
+              Drivers with >10 rides, >₹5000 earnings, and <3.0 rating
+            </p>
+          </div>
+          
+          <div class="data-table" *ngIf="eligibleForTermination.length > 0">
+            <table class="termination-table">
+              <thead>
+                <tr>
+                  <th>Driver ID</th>
+                  <th>Name</th>
+                  <th>Total Rides</th>
+                  <th>Earnings</th>
+                  <th>Avg Rating</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr *ngFor="let driver of eligibleForTermination" class="termination-row">
+                  <td class="driver-id">{{ driver.driverId }}</td>
+                  <td class="driver-name">{{ driver.driverName }}</td>
+                  <td class="total-rides">{{ driver.totalRides }}</td>
+                  <td class="earnings">₹{{ driver.earnings }}</td>
+                  <td class="avg-rating">
+                    <span class="rating-badge low-rating">{{ driver.avgRating }}/5</span>
+                  </td>
+                  <td class="actions">
+                    <button (click)="terminateDriver(driver.driverId)" class="btn-terminate">
+                      <i class="fas fa-user-times"></i> Terminate
+                    </button>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+     
+      <div class="section passengers-section">
+        <h2>Passenger Management</h2>
+        <div class="section-content">
+          <div class="action-buttons">
+            <button (click)="sortPassengers('totalRides')" class="btn-secondary">
+              <i class="fas fa-sort"></i> Sort by Total Rides
+            </button>
+          </div>
+          
+          <div class="data-table" *ngIf="passengers.length > 0">
+            <table class="passengers-table">
+              <thead>
+                <tr>
+                  <th>Passenger ID</th>
+                  <th>Name</th>
+                  <th>Email</th>
+                  <th>Total Rides</th>
+                  <th>Status</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr *ngFor="let passenger of passengers" class="passenger-row">
+                  <td class="passenger-id">{{ passenger.passengerId }}</td>
+                  <td class="passenger-name">{{ passenger.name }}</td>
+                  <td class="passenger-email">{{ passenger.email }}</td>
+                  <td class="total-rides">{{ passenger.totalRides || 0 }}</td>
+                  <td class="status">
+                    <span class="status-badge" [ngClass]="'status-' + passenger.registrationStatus.toLowerCase()">
+                      {{ passenger.registrationStatus }}
+                    </span>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <div *ngIf="passengers.length === 0" class="no-data">
+            <i class="fas fa-user"></i>
+            <p>No passengers found.</p>
+          </div>
+        </div>
+      </div>
+
+      
+      <div class="section requests-section">
+        <h2>Ride Requests</h2>
+        <div class="section-content">
+          <div class="requests-overview">
+            <div class="request-stat">
+              <span class="stat-label">New Requests:</span>
+              <span class="stat-value">{{ pendingRides.length }}</span>
+            </div>
+            <div class="request-stat">
+              <span class="stat-label">Update Requests:</span>
+              <span class="stat-value">{{ pendingUpdateRequests.length }}</span>
+            </div>
+            <div class="request-stat">
+              <span class="stat-label">Cancellation Requests:</span>
+              <span class="stat-value">{{ pendingCancellationRequests.length }}</span>
+            </div>
+          </div>
+
+          
+          <div class="request-group" *ngIf="pendingRides.length > 0">
+            <h3>New Ride Requests</h3>
+            <div class="data-table">
+              <table class="requests-table">
+                <thead>
+                  <tr>
+                    <th>Ride ID</th>
+                    <th>Driver</th>
+                    <th>Source</th>
+                    <th>Destination</th>
+                    <th>Departure</th>
+                    <th>Fare</th>
+                    <th>Actions</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr *ngFor="let ride of pendingRides" class="request-row">
+                    <td class="ride-id">{{ ride.rideId }}</td>
+                    <td class="driver-name">{{ ride.driverName }}</td>
+                    <td class="source">{{ ride.source }}</td>
+                    <td class="destination">{{ ride.destination }}</td>
+                    <td class="departure">{{ ride.departureTime | date:'MMM dd, HH:mm' }}</td>
+                    <td class="fare">₹{{ ride.farePerSeat }}</td>
+                    <td class="actions">
+                      <div class="action-buttons-small">
+                        <button (click)="approveRide(ride.id)" class="btn-approve" title="Approve Ride">
+                          <i class="fas fa-check"></i> Approve
+                        </button>
+                        <button (click)="rejectRide(ride.id)" class="btn-reject" title="Reject Ride">
+                          <i class="fas fa-times"></i> Reject
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+        
+          <div class="request-group" *ngIf="pendingUpdateRequests.length > 0">
+            <h3>Update Requests</h3>
+            <div class="data-table">
+              <table class="requests-table">
+                <thead>
+                  <tr>
+                    <th>Ride ID</th>
+                    <th>Driver</th>
+                    <th>Current Source</th>
+                    <th>Current Destination</th>
+                    <th>Current Fare</th>
+                    <th>Actions</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr *ngFor="let ride of pendingUpdateRequests" class="request-row">
+                    <td class="ride-id">{{ ride.rideId }}</td>
+                    <td class="driver-name">{{ ride.driverName }}</td>
+                    <td class="source">{{ ride.source }}</td>
+                    <td class="destination">{{ ride.destination }}</td>
+                    <td class="fare">₹{{ ride.farePerSeat }}</td>
+                    <td class="actions">
+                      <div class="action-buttons-small">
+                        <button (click)="approveRideUpdate(ride.id)" class="btn-approve" title="Approve Update">
+                          <i class="fas fa-check"></i> Approve
+                        </button>
+                        <button (click)="rejectRideUpdate(ride.id)" class="btn-reject" title="Reject Update">
+                          <i class="fas fa-times"></i> Reject
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          
+          <div class="request-group" *ngIf="pendingCancellationRequests.length > 0">
+            <h3>Cancellation Requests</h3>
+            <div class="data-table">
+              <table class="requests-table">
+                <thead>
+                  <tr>
+                    <th>Ride ID</th>
+                    <th>Driver</th>
+                    <th>Source</th>
+                    <th>Destination</th>
+                    <th>Departure</th>
+                    <th>Fare</th>
+                    <th>Actions</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr *ngFor="let ride of pendingCancellationRequests" class="request-row">
+                    <td class="ride-id">{{ ride.rideId }}</td>
+                    <td class="driver-name">{{ ride.driverName }}</td>
+                    <td class="source">{{ ride.source }}</td>
+                    <td class="destination">{{ ride.destination }}</td>
+                    <td class="departure">{{ ride.departureTime | date:'MMM dd, HH:mm' }}</td>
+                    <td class="fare">₹{{ ride.farePerSeat }}</td>
+                    <td class="actions">
+                      <div class="action-buttons-small">
+                        <button (click)="approveCancellation(ride.id)" class="btn-approve" title="Approve Cancellation">
+                          <i class="fas fa-check"></i> Approve
+                        </button>
+                        <button (click)="rejectCancellation(ride.id)" class="btn-reject" title="Reject Cancellation">
+                          <i class="fas fa-times"></i> Reject
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <div *ngIf="totalPendingRequests === 0" class="no-data">
+            <i class="fas fa-clipboard-check"></i>
+            <p>No pending requests found.</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="section audit-section">
+        <h2>System Audit Trail</h2>
+        <div class="section-content">
+          <div class="audit-overview">
+            <div class="audit-stat">
+              <span class="stat-label">Total Activities:</span>
+              <span class="stat-value">{{ auditLogs.length }}</span>
+            </div>
+            <div class="audit-stat">
+              <span class="stat-label">Recent Activities:</span>
+              <span class="stat-value">{{ recentAuditLogs.length }}</span>
+            </div>
+          </div>
+          
+          <div class="audit-container" *ngIf="auditLogs.length > 0">
+            <div class="audit-filters">
+              <button (click)="showAllAuditLogs()" class="btn-secondary">
+                <i class="fas fa-list"></i> Show All
+              </button>
+              <button (click)="showRecentAuditLogs()" class="btn-secondary">
+                <i class="fas fa-clock"></i> Recent Only
+              </button>
+              <button (click)="exportAuditLogsToCSV()" class="btn-export" title="Export current view to CSV file">
+                <i class="fas fa-download"></i> Export to CSV
+              </button>
+            </div>
+            
+            <div class="audit-table-container">
+              <table class="audit-table">
+                <thead>
+                  <tr>
+                    <th>Timestamp</th>
+                    <th>Action</th>
+                    <th>Entity</th>
+                    <th>Details</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr *ngFor="let log of displayedAuditLogs" class="audit-row">
+                    <td class="timestamp">{{ log.createdOn | date:'MMM dd, HH:mm:ss' }}</td>
+                    <td class="action">
+                      <span class="action-badge" [ngClass]="'action-' + log.action.toLowerCase()">
+                        {{ log.action }}
+                      </span>
+                    </td>
+                    <td class="entity">{{ log.entityType }}</td>
+                    <td class="details">{{ log.description }}</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+          <div *ngIf="auditLogs.length === 0" class="no-data">
+            <i class="fas fa-history"></i>
+            <p>No audit logs found.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

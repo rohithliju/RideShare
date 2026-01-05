@@ -1,0 +1,63 @@
+<div class="login-container">
+  <div class="login-card">
+    <h2>Login to RideShare</h2>
+    
+    <div class="alert alert-error" *ngIf="errorMessage">
+      {{ errorMessage }}
+    </div>
+    
+    <div class="alert alert-success" *ngIf="successMessage">
+      {{ successMessage }}
+    </div>
+
+    <form [formGroup]="loginForm" (ngSubmit)="onSubmit()">
+      <div class="form-group">
+        <label for="username">Email</label>
+        <input 
+          type="email" 
+          id="username" 
+          formControlName="username" 
+          placeholder="Enter your email"
+          [class.error]="f['username'].invalid && f['username'].touched"
+        >
+        <div class="error-message" *ngIf="f['username'].invalid && f['username'].touched">
+          <span *ngIf="f['username'].errors?.['required']">Email is required</span>
+          <span *ngIf="f['username'].errors?.['email']">Please enter a valid email</span>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label for="password">Password</label>
+        <input 
+          type="password" 
+          id="password" 
+          formControlName="password" 
+          placeholder="Enter your password"
+          [class.error]="f['password'].invalid && f['password'].touched"
+        >
+        <div class="error-message" *ngIf="f['password'].invalid && f['password'].touched">
+          <span *ngIf="f['password'].errors?.['required']">Password is required</span>
+        </div>
+      </div>
+
+      <button 
+        type="submit" 
+        class="btn-primary login-btn" 
+        [disabled]="loginForm.invalid || loading"
+      >
+        <span *ngIf="loading" class="spinner"></span>
+        {{ loading ? 'Logging in...' : 'Login' }}
+      </button>
+    </form>
+
+    <div class="register-links">
+      <p>Don't have an account?</p>
+      <div class="register-buttons">
+        <a routerLink="/register/driver" class="btn-secondary">Register as Driver</a>
+        <a routerLink="/register/passenger" class="btn-secondary">Register as Passenger</a>
+      </div>
+    </div>
+
+
+  </div>
+</div>
